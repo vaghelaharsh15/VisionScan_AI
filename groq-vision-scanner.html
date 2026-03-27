@@ -1,0 +1,1384 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VisionScan AI — Powered by Groq</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;600;700&family=Unbounded:wght@300;400;700;900&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #04050a;
+    --surface: #090b14;
+    --card: #0e1020;
+    --card2: #121528;
+    --border: #1e2240;
+    --border-bright: #2d3460;
+    --accent: #7c3aed;
+    --accent-glow: rgba(124,58,237,0.35);
+    --accent2: #06d6a0;
+    --accent2-glow: rgba(6,214,160,0.25);
+    --amber: #fbbf24;
+    --danger: #f43f5e;
+    --text: #e2e4f0;
+    --text-dim: #8890b8;
+    --text-muted: #3d4468;
+    --json-key: #7dd3fc;
+    --json-str: #86efac;
+    --json-num: #fde68a;
+    --json-bool: #f9a8d4;
+    --json-null: #6b7280;
+    --json-bracket: #94a3b8;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'JetBrains Mono', monospace;
+    min-height: 100vh;
+    overflow-x: hidden;
+    cursor: default;
+  }
+
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background:
+      radial-gradient(ellipse 80% 50% at 20% 10%, rgba(124,58,237,0.08) 0%, transparent 60%),
+      radial-gradient(ellipse 60% 40% at 80% 80%, rgba(6,214,160,0.06) 0%, transparent 60%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  body::after {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(124,58,237,0.04) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(124,58,237,0.04) 1px, transparent 1px);
+    background-size: 32px 32px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .app {
+    position: relative;
+    z-index: 1;
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 0 16px 80px;
+  }
+
+  /* ── HEADER ── */
+  header {
+    padding: 32px 0 28px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 36px;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+
+  .brand-icon {
+    width: 46px;
+    height: 46px;
+    background: linear-gradient(135deg, var(--accent), #a855f7);
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 22px;
+    box-shadow: 0 0 24px var(--accent-glow);
+    flex-shrink: 0;
+  }
+
+  .brand-text h1 {
+    font-family: 'Unbounded', sans-serif;
+    font-size: 1.3rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    background: linear-gradient(90deg, #fff 40%, #a78bfa);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .brand-text p {
+    font-size: 0.68rem;
+    color: var(--text-muted);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    margin-top: 2px;
+  }
+
+  .groq-badge {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    background: var(--card2);
+    border: 1px solid var(--border);
+    border-radius: 100px;
+    padding: 6px 14px;
+    font-size: 0.7rem;
+    color: var(--accent2);
+    letter-spacing: 0.05em;
+    font-weight: 600;
+  }
+
+  .groq-dot {
+    width: 7px;
+    height: 7px;
+    background: var(--accent2);
+    border-radius: 50%;
+    box-shadow: 0 0 8px var(--accent2);
+    animation: pulse-dot 2s ease-in-out infinite;
+  }
+
+  @keyframes pulse-dot {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.5; transform: scale(0.75); }
+  }
+
+  /* ── API KEY BANNER ── */
+  .api-key-banner {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 18px 20px;
+    margin-bottom: 24px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    flex-wrap: wrap;
+  }
+
+  .api-key-banner.connected {
+    border-color: rgba(6,214,160,0.4);
+    background: rgba(6,214,160,0.05);
+  }
+
+  .api-key-label {
+    font-size: 0.7rem;
+    color: var(--text-dim);
+    letter-spacing: 0.06em;
+    white-space: nowrap;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+  }
+
+  .api-key-input-wrap {
+    flex: 1;
+    min-width: 220px;
+    position: relative;
+  }
+
+  .api-key-input {
+    width: 100%;
+    background: var(--card2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 9px 40px 9px 12px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.72rem;
+    color: var(--text);
+    outline: none;
+    transition: border-color 0.2s;
+    letter-spacing: 0.04em;
+  }
+
+  .api-key-input:focus { border-color: var(--accent); }
+  .api-key-input::placeholder { color: var(--text-muted); }
+
+  .eye-btn {
+    position: absolute;
+    right: 10px;
+    top: 50%;
+    transform: translateY(-50%);
+    background: none;
+    border: none;
+    color: var(--text-muted);
+    cursor: pointer;
+    font-size: 0.9rem;
+    padding: 2px;
+    line-height: 1;
+    transition: color 0.2s;
+  }
+
+  .eye-btn:hover { color: var(--text-dim); }
+
+  .api-status {
+    font-size: 0.65rem;
+    letter-spacing: 0.06em;
+    padding: 4px 10px;
+    border-radius: 100px;
+    white-space: nowrap;
+  }
+
+  .api-status.set {
+    background: rgba(6,214,160,0.12);
+    color: var(--accent2);
+    border: 1px solid rgba(6,214,160,0.25);
+  }
+
+  .api-status.unset {
+    background: rgba(244,63,94,0.1);
+    color: var(--danger);
+    border: 1px solid rgba(244,63,94,0.25);
+  }
+
+  .api-hint {
+    font-size: 0.62rem;
+    color: var(--text-muted);
+    margin-top: 6px;
+    line-height: 1.5;
+  }
+
+  .api-hint a {
+    color: var(--accent);
+    text-decoration: none;
+  }
+
+  .api-hint a:hover { text-decoration: underline; }
+
+  /* ── MAIN GRID ── */
+  .main-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+  }
+
+  @media (max-width: 720px) {
+    .main-grid { grid-template-columns: 1fr; }
+  }
+
+  /* ── CARDS ── */
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    overflow: hidden;
+    transition: border-color 0.3s;
+  }
+
+  .card:hover { border-color: var(--border-bright); }
+
+  .card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 18px;
+    border-bottom: 1px solid var(--border);
+    background: var(--card2);
+  }
+
+  .card-title {
+    font-family: 'Unbounded', sans-serif;
+    font-size: 0.68rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--text-dim);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .card-title span { font-size: 14px; }
+
+  /* ── CAMERA SECTION ── */
+  .camera-wrap {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 4/3;
+    background: #000;
+    overflow: hidden;
+  }
+
+  #videoEl {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+
+  .camera-overlay {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+
+  .corner {
+    position: absolute;
+    width: 28px;
+    height: 28px;
+    border-color: var(--accent2);
+    border-style: solid;
+    opacity: 0.8;
+  }
+  .corner-tl { top: 12px; left: 12px; border-width: 2px 0 0 2px; border-radius: 3px 0 0 0; }
+  .corner-tr { top: 12px; right: 12px; border-width: 2px 2px 0 0; border-radius: 0 3px 0 0; }
+  .corner-bl { bottom: 12px; left: 12px; border-width: 0 0 2px 2px; border-radius: 0 0 0 3px; }
+  .corner-br { bottom: 12px; right: 12px; border-width: 0 2px 2px 0; border-radius: 0 0 3px 0; }
+
+  .scan-line {
+    position: absolute;
+    left: 12px;
+    right: 12px;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--accent2), transparent);
+    opacity: 0;
+    animation: none;
+  }
+
+  .scan-line.active {
+    opacity: 0.6;
+    animation: scan 3s ease-in-out infinite;
+  }
+
+  @keyframes scan {
+    0% { top: 12px; }
+    50% { top: calc(100% - 12px); }
+    100% { top: 12px; }
+  }
+
+  .camera-placeholder {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    color: var(--text-muted);
+    font-size: 0.75rem;
+    letter-spacing: 0.05em;
+  }
+
+  .camera-placeholder .icon { font-size: 3rem; opacity: 0.3; }
+
+  .flash {
+    position: absolute;
+    inset: 0;
+    background: white;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.1s;
+  }
+  .flash.active { opacity: 0.7; }
+
+  .camera-controls {
+    padding: 14px 16px;
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+
+  /* Buttons */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 9px 18px;
+    border-radius: 10px;
+    border: none;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    cursor: pointer;
+    transition: all 0.2s;
+    white-space: nowrap;
+  }
+
+  .btn:active { transform: scale(0.96); }
+  .btn:disabled { opacity: 0.35; cursor: not-allowed; transform: none; }
+
+  .btn-primary {
+    background: linear-gradient(135deg, var(--accent), #9333ea);
+    color: #fff;
+    box-shadow: 0 0 20px var(--accent-glow);
+  }
+  .btn-primary:hover:not(:disabled) { box-shadow: 0 0 30px var(--accent-glow); filter: brightness(1.1); }
+
+  .btn-capture {
+    background: linear-gradient(135deg, var(--accent2), #0891b2);
+    color: #000;
+    font-weight: 700;
+    box-shadow: 0 0 20px var(--accent2-glow);
+    padding: 10px 28px;
+    font-size: 0.78rem;
+  }
+  .btn-capture:hover:not(:disabled) { box-shadow: 0 0 30px var(--accent2-glow); filter: brightness(1.1); }
+
+  .btn-ghost {
+    background: var(--card2);
+    color: var(--text-dim);
+    border: 1px solid var(--border);
+  }
+  .btn-ghost:hover:not(:disabled) { border-color: var(--border-bright); color: var(--text); }
+
+  .btn-danger {
+    background: rgba(244,63,94,0.15);
+    color: var(--danger);
+    border: 1px solid rgba(244,63,94,0.3);
+  }
+  .btn-danger:hover:not(:disabled) { background: rgba(244,63,94,0.25); }
+
+  /* ── PREVIEW THUMBNAILS ── */
+  .preview-section { padding: 14px 16px; }
+
+  .preview-label {
+    font-size: 0.65rem;
+    color: var(--text-muted);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    margin-bottom: 10px;
+  }
+
+  .thumbnail-strip {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .thumb {
+    width: 64px;
+    height: 64px;
+    border-radius: 8px;
+    object-fit: cover;
+    border: 2px solid var(--border);
+    cursor: pointer;
+    transition: all 0.2s;
+    flex-shrink: 0;
+  }
+
+  .thumb:hover { border-color: var(--accent2); transform: scale(1.05); }
+  .thumb.active { border-color: var(--accent2); box-shadow: 0 0 12px var(--accent2-glow); }
+
+  /* ── RIGHT PANEL ── */
+  .result-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .analyzed-img-wrap {
+    position: relative;
+    border-radius: 12px;
+    overflow: hidden;
+    background: var(--card2);
+    border: 1px solid var(--border);
+    aspect-ratio: 4/3;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  #analyzedImg {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: none;
+  }
+
+  .img-placeholder {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    color: var(--text-muted);
+    font-size: 0.7rem;
+  }
+
+  .img-placeholder .icon { font-size: 2.5rem; opacity: 0.25; }
+
+  .analyze-area {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+  }
+
+  /* ── LOADING ── */
+  .loading-wrap {
+    display: none;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 18px;
+    background: rgba(124,58,237,0.08);
+    border: 1px solid rgba(124,58,237,0.2);
+    border-radius: 10px;
+  }
+
+  .loading-wrap.show { display: flex; }
+
+  .spinner {
+    width: 20px;
+    height: 20px;
+    border: 2px solid var(--border);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+    flex-shrink: 0;
+  }
+
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .loading-text {
+    font-size: 0.72rem;
+    color: var(--accent);
+    letter-spacing: 0.04em;
+  }
+
+  .loading-dots::after {
+    content: '';
+    animation: dots 1.5s steps(4, end) infinite;
+  }
+
+  @keyframes dots {
+    0%   { content: ''; }
+    25%  { content: '.'; }
+    50%  { content: '..'; }
+    75%  { content: '...'; }
+  }
+
+  /* ── ERROR ── */
+  .error-wrap {
+    display: none;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 14px 16px;
+    background: rgba(244,63,94,0.08);
+    border: 1px solid rgba(244,63,94,0.25);
+    border-radius: 10px;
+  }
+
+  .error-wrap.show { display: flex; }
+  .error-icon { font-size: 1rem; flex-shrink: 0; margin-top: 1px; }
+  .error-msg { font-size: 0.7rem; color: var(--danger); line-height: 1.6; }
+
+  /* ── JSON VIEWER ── */
+  .json-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    overflow: hidden;
+    margin-top: 20px;
+    animation: fadeUp 0.4s ease forwards;
+    display: none;
+  }
+
+  .json-card.show { display: block; }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(16px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .json-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 18px;
+    background: var(--card2);
+    border-bottom: 1px solid var(--border);
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .json-title {
+    font-family: 'Unbounded', sans-serif;
+    font-size: 0.65rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--accent2);
+  }
+
+  .json-actions { display: flex; gap: 8px; }
+
+  .json-body {
+    padding: 20px;
+    overflow-x: auto;
+    max-height: 520px;
+    overflow-y: auto;
+  }
+
+  .json-body::-webkit-scrollbar { width: 6px; height: 6px; }
+  .json-body::-webkit-scrollbar-track { background: var(--card); }
+  .json-body::-webkit-scrollbar-thumb { background: var(--border-bright); border-radius: 3px; }
+
+  .json-root { font-size: 0.78rem; line-height: 1.8; }
+
+  .json-object, .json-array {
+    margin-left: 20px;
+    border-left: 1px dashed var(--border-bright);
+    padding-left: 12px;
+  }
+
+  .json-row { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px; }
+
+  .json-key-text { color: var(--json-key); font-weight: 600; }
+  .json-colon { color: var(--json-bracket); }
+  .json-string { color: var(--json-str); }
+  .json-number { color: var(--json-num); }
+  .json-boolean { color: var(--json-bool); font-weight: 600; }
+  .json-null-val { color: var(--json-null); font-style: italic; }
+  .json-bracket { color: var(--json-bracket); }
+
+  .json-toggle {
+    background: none;
+    border: none;
+    color: var(--accent);
+    cursor: pointer;
+    font-size: 0.65rem;
+    font-family: 'JetBrains Mono', monospace;
+    padding: 1px 5px;
+    border-radius: 4px;
+    background: rgba(124,58,237,0.12);
+    margin-left: 4px;
+    transition: background 0.2s;
+  }
+
+  .json-toggle:hover { background: rgba(124,58,237,0.25); }
+  .json-collapsed { display: none; }
+
+  .tag-chip {
+    display: inline-block;
+    background: rgba(6,214,160,0.1);
+    border: 1px solid rgba(6,214,160,0.25);
+    color: var(--accent2);
+    border-radius: 100px;
+    padding: 2px 10px;
+    font-size: 0.65rem;
+    margin: 2px;
+    letter-spacing: 0.04em;
+  }
+
+  /* ── STATS BAR ── */
+  .stats-bar {
+    display: none;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+    margin-top: 20px;
+  }
+
+  .stats-bar.show { display: grid; }
+
+  .stat-item {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px;
+    text-align: center;
+  }
+
+  .stat-val {
+    font-family: 'Unbounded', sans-serif;
+    font-size: 1.4rem;
+    font-weight: 700;
+    background: linear-gradient(135deg, var(--accent2), #7c3aed);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    display: block;
+  }
+
+  .stat-label {
+    font-size: 0.6rem;
+    color: var(--text-muted);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    margin-top: 4px;
+  }
+
+  /* Toast */
+  .toast {
+    position: fixed;
+    bottom: 28px;
+    left: 50%;
+    transform: translateX(-50%) translateY(20px);
+    background: var(--accent2);
+    color: #000;
+    font-size: 0.72rem;
+    font-weight: 700;
+    padding: 9px 20px;
+    border-radius: 100px;
+    opacity: 0;
+    transition: all 0.3s;
+    pointer-events: none;
+    z-index: 100;
+    white-space: nowrap;
+    letter-spacing: 0.04em;
+  }
+
+  .toast.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+
+  @media (max-width: 560px) {
+    .stats-bar { grid-template-columns: 1fr 1fr; }
+    .btn { padding: 8px 14px; font-size: 0.68rem; }
+  }
+</style>
+</head>
+<body>
+
+<div class="app">
+
+  <!-- Header -->
+  <header>
+    <div class="brand">
+      <div class="brand-icon">🔍</div>
+      <div class="brand-text">
+        <h1>VisionScan AI</h1>
+        <p>Real-time image intelligence</p>
+      </div>
+    </div>
+    <div class="groq-badge">
+      <div class="groq-dot"></div>
+      GROQ POWERED
+    </div>
+  </header>
+
+  <!-- API Key Banner -->
+  <div class="api-key-banner" id="apiKeyBanner">
+    <div class="api-key-label">🔑 GROQ API KEY</div>
+    <div style="flex:1; min-width:220px;">
+      <div class="api-key-input-wrap">
+        <input
+          type="password"
+          class="api-key-input"
+          id="apiKeyInput"
+          placeholder="gsk_••••••••••••••••••••••••••••••••••••••••••••••••••••••••••"
+          oninput="onApiKeyInput()"
+          autocomplete="off"
+          spellcheck="false"
+        />
+        <button class="eye-btn" id="eyeBtn" onclick="toggleKeyVisibility()" title="Show/hide key">👁</button>
+      </div>
+      <div class="api-hint">
+        Get a free key at <a href="https://console.groq.com/keys" target="_blank" rel="noopener">console.groq.com/keys</a>.
+        Your key stays in-browser and is never sent anywhere except Groq's API.
+      </div>
+    </div>
+    <span class="api-status unset" id="apiStatus">NOT SET</span>
+  </div>
+
+  <!-- Main Grid -->
+  <div class="main-grid">
+
+    <!-- LEFT: Camera -->
+    <div>
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title"><span>📷</span> Live Camera</div>
+          <div id="cameraStatus" style="font-size:0.65rem; color: var(--text-muted); letter-spacing:0.05em;">OFFLINE</div>
+        </div>
+
+        <div class="camera-wrap">
+          <video id="videoEl" autoplay playsinline muted></video>
+          <canvas id="canvasEl" style="display:none;"></canvas>
+
+          <div class="camera-overlay">
+            <div class="corner corner-tl"></div>
+            <div class="corner corner-tr"></div>
+            <div class="corner corner-bl"></div>
+            <div class="corner corner-br"></div>
+            <div class="scan-line" id="scanLine"></div>
+          </div>
+
+          <div class="flash" id="flashEl"></div>
+
+          <div class="camera-placeholder" id="camPlaceholder">
+            <div class="icon">📷</div>
+            <span>Camera not started</span>
+            <span style="font-size:0.6rem; opacity:0.6;">Click "Start Camera" below</span>
+          </div>
+        </div>
+
+        <div class="camera-controls">
+          <button class="btn btn-primary" id="startBtn" onclick="startCamera()">▶ Start Camera</button>
+          <button class="btn btn-ghost" id="flipBtn" onclick="flipCamera()" disabled>⇄ Flip</button>
+          <button class="btn btn-capture" id="captureBtn" onclick="capturePhoto()" disabled>⊙ Capture</button>
+        </div>
+
+        <div class="preview-section" id="previewSection" style="display:none;">
+          <div class="preview-label">Captured Photos</div>
+          <div class="thumbnail-strip" id="thumbStrip"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- RIGHT: Result -->
+    <div class="result-panel">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title"><span>🖼</span> Selected Image</div>
+          <button class="btn btn-danger" id="clearBtn" onclick="clearAll()" style="padding:5px 12px; font-size:0.65rem; display:none;">✕ Clear All</button>
+        </div>
+        <div class="analyzed-img-wrap" style="margin:14px; border-radius:10px;">
+          <img id="analyzedImg" src="" alt="Analyzed image">
+          <div class="img-placeholder" id="imgPlaceholder">
+            <div class="icon">🔬</div>
+            <span>Capture a photo to analyze</span>
+          </div>
+        </div>
+
+        <div style="padding: 0 14px 14px;">
+          <div class="analyze-area">
+            <button class="btn btn-primary" id="analyzeBtn" onclick="analyzeImage()" disabled style="flex:1;">
+              ⚡ Analyze with Groq AI
+            </button>
+          </div>
+        </div>
+
+        <div class="loading-wrap" id="loadingWrap" style="margin: 0 14px 14px;">
+          <div class="spinner"></div>
+          <div class="loading-text">Groq AI analyzing image<span class="loading-dots"></span></div>
+        </div>
+
+        <div class="error-wrap" id="errorWrap" style="margin: 0 14px 14px;">
+          <span class="error-icon">⚠️</span>
+          <div class="error-msg" id="errorMsg"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Stats Bar -->
+  <div class="stats-bar" id="statsBar">
+    <div class="stat-item">
+      <span class="stat-val" id="statObjects">—</span>
+      <div class="stat-label">Objects Found</div>
+    </div>
+    <div class="stat-item">
+      <span class="stat-val" id="statPeople">—</span>
+      <div class="stat-label">People</div>
+    </div>
+    <div class="stat-item">
+      <span class="stat-val" id="statTags">—</span>
+      <div class="stat-label">Tags</div>
+    </div>
+  </div>
+
+  <!-- JSON Output -->
+  <div class="json-card" id="jsonCard">
+    <div class="json-header">
+      <div class="json-title">📊 Analysis Result — JSON</div>
+      <div class="json-actions">
+        <button class="btn btn-ghost" onclick="toggleAll()" style="padding:5px 12px; font-size:0.65rem;">⊞ Expand All</button>
+        <button class="btn btn-ghost" onclick="copyJSON()" style="padding:5px 12px; font-size:0.65rem;">⎘ Copy JSON</button>
+      </div>
+    </div>
+    <div class="json-body">
+      <div class="json-root" id="jsonViewer"></div>
+    </div>
+  </div>
+
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<script>
+  // ── CONFIG ──
+  // API key is entered by the user at runtime — never hardcoded in source.
+  const GROQ_MODEL = 'meta-llama/llama-4-scout-17b-16e-instruct';
+
+  // ── STATE ──
+  let stream = null;
+  let facingMode = 'environment';
+  let captures = [];
+  let selectedIdx = -1;
+  let lastJSON = null;
+  let allExpanded = true;
+
+  // ── API KEY MANAGEMENT ──
+  // Load saved key from sessionStorage (cleared when tab closes — not persisted to disk)
+  function getApiKey() {
+    return sessionStorage.getItem('groq_api_key') || '';
+  }
+
+  function saveApiKey(key) {
+    if (key) {
+      sessionStorage.setItem('groq_api_key', key);
+    } else {
+      sessionStorage.removeItem('groq_api_key');
+    }
+  }
+
+  function onApiKeyInput() {
+    const val = document.getElementById('apiKeyInput').value.trim();
+    saveApiKey(val);
+    updateApiStatus(val);
+  }
+
+  function updateApiStatus(key) {
+    const statusEl = document.getElementById('apiStatus');
+    const banner   = document.getElementById('apiKeyBanner');
+    if (key && key.startsWith('gsk_') && key.length > 20) {
+      statusEl.textContent = '✓ KEY SET';
+      statusEl.className   = 'api-status set';
+      banner.classList.add('connected');
+    } else if (key) {
+      statusEl.textContent = 'INVALID FORMAT';
+      statusEl.className   = 'api-status unset';
+      banner.classList.remove('connected');
+    } else {
+      statusEl.textContent = 'NOT SET';
+      statusEl.className   = 'api-status unset';
+      banner.classList.remove('connected');
+    }
+  }
+
+  function toggleKeyVisibility() {
+    const input = document.getElementById('apiKeyInput');
+    const btn   = document.getElementById('eyeBtn');
+    if (input.type === 'password') {
+      input.type   = 'text';
+      btn.textContent = '🙈';
+    } else {
+      input.type   = 'password';
+      btn.textContent = '👁';
+    }
+  }
+
+  // Restore key from session on load
+  window.addEventListener('DOMContentLoaded', () => {
+    const saved = getApiKey();
+    if (saved) {
+      document.getElementById('apiKeyInput').value = saved;
+      updateApiStatus(saved);
+    }
+  });
+
+  // ── CAMERA ──
+  async function startCamera() {
+    try {
+      if (stream) { stream.getTracks().forEach(t => t.stop()); }
+      stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode, width: { ideal: 1280 }, height: { ideal: 960 } },
+        audio: false
+      });
+      const video = document.getElementById('videoEl');
+      video.srcObject = stream;
+      await video.play();
+
+      document.getElementById('camPlaceholder').style.display = 'none';
+      document.getElementById('startBtn').textContent = '↺ Restart';
+      document.getElementById('captureBtn').disabled = false;
+      document.getElementById('flipBtn').disabled = false;
+      document.getElementById('cameraStatus').textContent = '● LIVE';
+      document.getElementById('cameraStatus').style.color = 'var(--accent2)';
+      document.getElementById('scanLine').classList.add('active');
+    } catch (e) {
+      showError('Camera access denied or unavailable: ' + e.message);
+    }
+  }
+
+  function flipCamera() {
+    facingMode = facingMode === 'environment' ? 'user' : 'environment';
+    startCamera();
+  }
+
+  function capturePhoto() {
+    const video  = document.getElementById('videoEl');
+    const canvas = document.getElementById('canvasEl');
+    if (!video.srcObject) return;
+
+    canvas.width  = video.videoWidth  || 640;
+    canvas.height = video.videoHeight || 480;
+    const ctx = canvas.getContext('2d');
+
+    if (facingMode === 'user') {
+      ctx.save();
+      ctx.scale(-1, 1);
+      ctx.drawImage(video, -canvas.width, 0, canvas.width, canvas.height);
+      ctx.restore();
+    } else {
+      ctx.drawImage(video, 0, 0);
+    }
+
+    const dataUrl = canvas.toDataURL('image/jpeg', 0.92);
+
+    const flash = document.getElementById('flashEl');
+    flash.classList.add('active');
+    setTimeout(() => flash.classList.remove('active'), 200);
+
+    captures.push(dataUrl);
+    selectedIdx = captures.length - 1;
+    renderThumbs();
+    selectCapture(selectedIdx);
+    clearResults();
+  }
+
+  function renderThumbs() {
+    const strip   = document.getElementById('thumbStrip');
+    const section = document.getElementById('previewSection');
+    section.style.display = captures.length ? 'block' : 'none';
+    document.getElementById('clearBtn').style.display = captures.length ? '' : 'none';
+
+    strip.innerHTML = '';
+    captures.forEach((url, i) => {
+      const img = document.createElement('img');
+      img.src = url;
+      img.className = 'thumb' + (i === selectedIdx ? ' active' : '');
+      img.onclick = () => { selectedIdx = i; selectCapture(i); clearResults(); renderThumbs(); };
+      strip.appendChild(img);
+    });
+  }
+
+  function selectCapture(i) {
+    const aImg = document.getElementById('analyzedImg');
+    aImg.src = captures[i];
+    aImg.style.display = 'block';
+    document.getElementById('imgPlaceholder').style.display = 'none';
+    document.getElementById('analyzeBtn').disabled = false;
+  }
+
+  function clearAll() {
+    captures = [];
+    selectedIdx = -1;
+    lastJSON = null;
+    renderThumbs();
+    document.getElementById('analyzedImg').style.display = 'none';
+    document.getElementById('imgPlaceholder').style.display = 'flex';
+    document.getElementById('analyzeBtn').disabled = true;
+    clearResults();
+  }
+
+  function clearResults() {
+    document.getElementById('jsonCard').classList.remove('show');
+    document.getElementById('statsBar').classList.remove('show');
+    hideError();
+    document.getElementById('loadingWrap').classList.remove('show');
+    lastJSON = null;
+  }
+
+  // ── ANALYZE ──
+  async function analyzeImage() {
+    if (selectedIdx < 0 || !captures[selectedIdx]) return;
+
+    const apiKey = getApiKey();
+    if (!apiKey) {
+      showError('Please enter your Groq API key at the top of the page before analyzing.');
+      return;
+    }
+
+    hideError();
+    document.getElementById('jsonCard').classList.remove('show');
+    document.getElementById('statsBar').classList.remove('show');
+    document.getElementById('loadingWrap').classList.add('show');
+    document.getElementById('analyzeBtn').disabled = true;
+
+    try {
+      const dataUrl = captures[selectedIdx];
+      const base64  = dataUrl.split(',')[1];
+
+      const systemPrompt = `You are an image analysis expert. Analyze the given image thoroughly and return ONLY a valid JSON object (no markdown, no explanation, no backticks) with the following fields:
+- objects: array of detected objects (strings)
+- colors: array of dominant colors (strings)
+- scene: scene type/environment (string)
+- text_detected: any visible text in the image (string or null)
+- people: object with "count" (number) and "description" (string)
+- mood: overall mood/tone of the image (string)
+- quality: image quality assessment (string)
+- tags: descriptive tags array (strings)
+- description: one paragraph summary of the image (string)`;
+
+      const response = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+        method: 'POST',
+        headers: {
+          'Content-Type':  'application/json',
+          'Authorization': `Bearer ${apiKey}`
+        },
+        body: JSON.stringify({
+          model: GROQ_MODEL,
+          messages: [
+            { role: 'system', content: systemPrompt },
+            {
+              role: 'user',
+              content: [
+                { type: 'image_url', image_url: { url: `data:image/jpeg;base64,${base64}` } },
+                { type: 'text', text: 'Analyze this image and return the JSON.' }
+              ]
+            }
+          ],
+          max_tokens: 1024,
+          temperature: 0.2
+        })
+      });
+
+      if (!response.ok) {
+        const err = await response.json().catch(() => ({}));
+        throw new Error(err.error?.message || `HTTP ${response.status}`);
+      }
+
+      const data = await response.json();
+      let raw = data.choices?.[0]?.message?.content || '';
+      raw = raw.replace(/```json\s*/gi, '').replace(/```\s*/g, '').trim();
+
+      let parsed;
+      try {
+        parsed = JSON.parse(raw);
+      } catch {
+        const match = raw.match(/\{[\s\S]*\}/);
+        if (match) parsed = JSON.parse(match[0]);
+        else throw new Error('Could not parse JSON from Groq response.');
+      }
+
+      lastJSON = parsed;
+      renderJSON(parsed);
+      renderStats(parsed);
+      document.getElementById('jsonCard').classList.add('show');
+      document.getElementById('statsBar').classList.add('show');
+
+    } catch (e) {
+      showError('Groq API error: ' + e.message);
+    } finally {
+      document.getElementById('loadingWrap').classList.remove('show');
+      document.getElementById('analyzeBtn').disabled = false;
+    }
+  }
+
+  // ── JSON RENDERER ──
+  function renderJSON(data) {
+    const viewer = document.getElementById('jsonViewer');
+    viewer.innerHTML = '';
+    viewer.appendChild(buildNode(data, 0));
+  }
+
+  function buildNode(val, depth) {
+    if (val === null) {
+      const s = document.createElement('span');
+      s.className = 'json-null-val';
+      s.textContent = 'null';
+      return s;
+    }
+    if (typeof val === 'boolean') {
+      const s = document.createElement('span');
+      s.className = 'json-boolean';
+      s.textContent = String(val);
+      return s;
+    }
+    if (typeof val === 'number') {
+      const s = document.createElement('span');
+      s.className = 'json-number';
+      s.textContent = String(val);
+      return s;
+    }
+    if (typeof val === 'string') {
+      const s = document.createElement('span');
+      s.className = 'json-string';
+      s.textContent = `"${val}"`;
+      return s;
+    }
+
+    if (Array.isArray(val)) {
+      const wrap = document.createElement('div');
+      const headerRow = document.createElement('div');
+      headerRow.className = 'json-row';
+
+      const openBracket = document.createElement('span');
+      openBracket.className = 'json-bracket';
+      openBracket.textContent = '[';
+      headerRow.appendChild(openBracket);
+
+      const toggle = document.createElement('button');
+      toggle.className = 'json-toggle';
+      toggle.textContent = `${val.length} items`;
+      headerRow.appendChild(toggle);
+      wrap.appendChild(headerRow);
+
+      const inner = document.createElement('div');
+      inner.className = 'json-array';
+
+      const isTagsLike = val.every(i => typeof i === 'string') && val.length > 0;
+      if (isTagsLike && depth === 1) {
+        const chipWrap = document.createElement('div');
+        chipWrap.style.padding = '4px 0';
+        val.forEach(tag => {
+          const chip = document.createElement('span');
+          chip.className = 'tag-chip';
+          chip.textContent = tag;
+          chipWrap.appendChild(chip);
+        });
+        inner.appendChild(chipWrap);
+      } else {
+        val.forEach((item, i) => {
+          const row = document.createElement('div');
+          row.className = 'json-row';
+          const idx = document.createElement('span');
+          idx.style.color = 'var(--text-muted)';
+          idx.style.fontSize = '0.65rem';
+          idx.textContent = i + ': ';
+          row.appendChild(idx);
+          row.appendChild(buildNode(item, depth + 1));
+          if (i < val.length - 1) {
+            const comma = document.createElement('span');
+            comma.className = 'json-bracket';
+            comma.textContent = ',';
+            row.appendChild(comma);
+          }
+          inner.appendChild(row);
+        });
+      }
+
+      wrap.appendChild(inner);
+      const closeBracket = document.createElement('div');
+      closeBracket.className = 'json-bracket';
+      closeBracket.textContent = ']';
+      wrap.appendChild(closeBracket);
+
+      toggle.onclick = () => {
+        const collapsed = inner.classList.toggle('json-collapsed');
+        toggle.textContent = collapsed ? `▶ ${val.length} items` : `${val.length} items`;
+      };
+      return wrap;
+    }
+
+    if (typeof val === 'object') {
+      const wrap = document.createElement('div');
+      const keys = Object.keys(val);
+      const headerRow = document.createElement('div');
+      headerRow.className = 'json-row';
+      const openBrace = document.createElement('span');
+      openBrace.className = 'json-bracket';
+      openBrace.textContent = '{';
+      headerRow.appendChild(openBrace);
+
+      const buildObjectInner = (container) => {
+        keys.forEach((k, i) => {
+          const row = document.createElement('div');
+          row.className = 'json-row';
+          const keyEl = document.createElement('span');
+          keyEl.className = 'json-key-text';
+          keyEl.textContent = `"${k}"`;
+          const colon = document.createElement('span');
+          colon.className = 'json-colon';
+          colon.textContent = ': ';
+          row.appendChild(keyEl);
+          row.appendChild(colon);
+          row.appendChild(buildNode(val[k], depth + 1));
+          if (i < keys.length - 1) {
+            const comma = document.createElement('span');
+            comma.className = 'json-bracket';
+            comma.textContent = ',';
+            row.appendChild(comma);
+          }
+          container.appendChild(row);
+        });
+      };
+
+      if (depth > 0) {
+        const toggle = document.createElement('button');
+        toggle.className = 'json-toggle';
+        toggle.textContent = `${keys.length} keys`;
+        headerRow.appendChild(toggle);
+        wrap.appendChild(headerRow);
+
+        const inner = document.createElement('div');
+        inner.className = 'json-object';
+        buildObjectInner(inner);
+        wrap.appendChild(inner);
+
+        const closeBrace = document.createElement('div');
+        closeBrace.className = 'json-bracket';
+        closeBrace.textContent = '}';
+        wrap.appendChild(closeBrace);
+
+        toggle.onclick = () => {
+          const collapsed = inner.classList.toggle('json-collapsed');
+          toggle.textContent = collapsed ? `▶ ${keys.length} keys` : `${keys.length} keys`;
+        };
+      } else {
+        wrap.appendChild(headerRow);
+        const inner = document.createElement('div');
+        inner.className = 'json-object';
+        buildObjectInner(inner);
+        wrap.appendChild(inner);
+        const closeBrace = document.createElement('div');
+        closeBrace.className = 'json-bracket';
+        closeBrace.textContent = '}';
+        wrap.appendChild(closeBrace);
+      }
+      return wrap;
+    }
+
+    const s = document.createElement('span');
+    s.textContent = String(val);
+    return s;
+  }
+
+  function renderStats(data) {
+    const objCount = Array.isArray(data.objects) ? data.objects.length : '—';
+    const people   = data.people?.count ?? (typeof data.people === 'number' ? data.people : '—');
+    const tags     = Array.isArray(data.tags) ? data.tags.length : '—';
+    document.getElementById('statObjects').textContent = objCount;
+    document.getElementById('statPeople').textContent  = people;
+    document.getElementById('statTags').textContent    = tags;
+  }
+
+  function toggleAll() {
+    allExpanded = !allExpanded;
+    document.querySelectorAll('.json-object, .json-array').forEach(el => {
+      if (allExpanded) el.classList.remove('json-collapsed');
+      else el.classList.add('json-collapsed');
+    });
+    document.querySelectorAll('.json-toggle').forEach(btn => {
+      if (!allExpanded && btn.textContent.includes('▶')) return;
+      if (allExpanded) btn.textContent = btn.textContent.replace('▶ ', '');
+    });
+  }
+
+  async function copyJSON() {
+    if (!lastJSON) return;
+    const str = JSON.stringify(lastJSON, null, 2);
+    try {
+      await navigator.clipboard.writeText(str);
+      showToast('✓ JSON copied to clipboard!');
+    } catch {
+      const ta = document.createElement('textarea');
+      ta.value = str;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+      showToast('✓ JSON copied!');
+    }
+  }
+
+  function showError(msg) {
+    document.getElementById('errorMsg').textContent = msg;
+    document.getElementById('errorWrap').classList.add('show');
+  }
+
+  function hideError() {
+    document.getElementById('errorWrap').classList.remove('show');
+  }
+
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 2500);
+  }
+</script>
+</body>
+</html>
